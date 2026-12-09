@@ -1,6 +1,5 @@
 import '../../features/menu/data/repositories/api_item_cost_repository.dart';
 import 'package:get_it/get_it.dart';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/authenticated_api.dart';
@@ -46,27 +45,26 @@ Future<void> initServiceLocator() async {
   );
   sl.registerLazySingleton(() => ApiOvertimeRepository(sl<AuthenticatedApi>()));
   sl.registerLazySingleton<MenuRepository>(() {
-    const configuredUrl = String.fromEnvironment('RAS_MENU_API_BASE_URL');
-    final localHost = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? '10.0.2.2'
-        : 'localhost';
+    const configuredUrl = String.fromEnvironment(
+      'RAS_MENU_API_BASE_URL',
+      defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+    );
     return ApiMenuRepository(
       AuthenticatedApi(
         sl<AuthenticatedApi>().auth,
-        baseUrl: configuredUrl.isEmpty
-            ? 'http://$localHost:9005'
-            : configuredUrl,
+        baseUrl: configuredUrl,
       ),
     );
   });
-  const costUrl = String.fromEnvironment('RAS_COST_API_BASE_URL');
-  if (costUrl.isNotEmpty) {
-    sl.registerLazySingleton(
-      () => ApiItemCostRepository(
-        AuthenticatedApi(sl<AuthenticatedApi>().auth, baseUrl: costUrl),
-      ),
-    );
-  }
+  const costUrl = String.fromEnvironment(
+    'RAS_COST_API_BASE_URL',
+    defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+  );
+  sl.registerLazySingleton(
+    () => ApiItemCostRepository(
+      AuthenticatedApi(sl<AuthenticatedApi>().auth, baseUrl: costUrl),
+    ),
+  );
   sl.registerLazySingleton<PricingRepository>(() => MockPricingRepository());
 
   // UseCases

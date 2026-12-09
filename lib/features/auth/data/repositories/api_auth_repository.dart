@@ -13,7 +13,7 @@ class ApiAuthRepository implements AuthRepository {
     this.baseUrl = const String.fromEnvironment(
       'RAS_API_BASE_URL',
       defaultValue:
-          'https://1gc2i9l29g.execute-api.eu-west-3.amazonaws.com/dev',
+          'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
     ),
   }) : _client = client ?? http.Client(),
        _preferences = preferences;

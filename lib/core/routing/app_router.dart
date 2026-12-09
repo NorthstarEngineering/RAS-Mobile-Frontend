@@ -41,6 +41,7 @@ import '../../features/attendance/domain/entities/attendance_record.dart';
 import '../../features/attendance/presentation/screens/attendance_details_screen.dart';
 import '../../features/attendance/presentation/screens/attendance_list_screen.dart';
 import '../../features/attendance/presentation/screens/deduction_adjustment_screen.dart';
+import '../../features/attendance/presentation/screens/employee_attendance_history_screen.dart';
 import '../../features/overtime/domain/entities/overtime_record.dart';
 import '../../features/overtime/presentation/screens/create_overtime_screen.dart';
 import '../../features/overtime/presentation/screens/overtime_list_screen.dart';
@@ -325,8 +326,10 @@ final appRouter = GoRouter(
       path: '/attendance/history',
       name: 'attendance-history',
       builder: (context, state) {
-        return const MobileViewport(
-          child: UnderDevelopmentScreen(feature: 'سجل الحضور التاريخي'),
+        final extra = state.extra;
+        final employeeName = extra is String ? extra : null;
+        return MobileViewport(
+          child: EmployeeAttendanceHistoryScreen(employeeName: employeeName),
         );
       },
     ),

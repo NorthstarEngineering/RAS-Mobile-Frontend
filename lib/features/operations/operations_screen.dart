@@ -3,35 +3,157 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/network/authenticated_api.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_dimens.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/rms_card.dart';
 import '../auth/domain/entities/user_session.dart';
 import '../auth/presentation/bloc/auth_bloc.dart';
 import '../menu/presentation/widgets/menu_load_view.dart';
-import '../branches/domain/entities/branch.dart';
-import '../branches/domain/repositories/branch_repository.dart';
 import 'operations_api.dart';
+
+class _ModuleMeta {
+  const _ModuleMeta({
+    required this.route,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  final String route;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+}
+
+const _modules = <_ModuleMeta>[
+  _ModuleMeta(
+    route: 'sales',
+    title: 'المبيعات والورديات',
+    subtitle: 'فتح وإغلاق الورديات، تسجيل المبيعات والخصومات',
+    icon: Icons.point_of_sale_rounded,
+    color: AppColors.primary,
+  ),
+  _ModuleMeta(
+    route: 'inventory',
+    title: 'دليل الخامات',
+    subtitle: 'استعراض خامات المطبخ المركزي وإضافة أصناف جديدة',
+    icon: Icons.inventory_2_rounded,
+    color: AppColors.tertiary,
+  ),
+  _ModuleMeta(
+    route: 'stock',
+    title: 'مخزون الفروع',
+    subtitle: 'متابعة الأرصدة وحركات الإضافة والصرف والتسوية',
+    icon: Icons.warehouse_rounded,
+    color: AppColors.success,
+  ),
+  _ModuleMeta(
+    route: 'reports',
+    title: 'التقارير وسجل التدقيق',
+    subtitle: 'تقارير المبيعات والمخزون والحضور وسجل التدقيق',
+    icon: Icons.analytics_rounded,
+    color: Color(0xFF6A1B9A),
+  ),
+  _ModuleMeta(
+    route: 'supply',
+    title: 'طلبات التوريد',
+    subtitle: 'إنشاء واعتماد وشحن واستلام طلبات التوريد',
+    icon: Icons.local_shipping_rounded,
+    color: AppColors.warning,
+  ),
+  _ModuleMeta(
+    route: 'transfers',
+    title: 'التحويلات بين الفروع',
+    subtitle: 'طلب وإرسال واستلام تحويلات الخامات بين الفروع',
+    icon: Icons.swap_horiz_rounded,
+    color: Color(0xFF006874),
+  ),
+];
+
+_ModuleMeta? _moduleMeta(String route) {
+  for (final item in _modules) {
+    if (item.route == route) return item;
+  }
+  return null;
+}
 
 class OperationsHome extends StatelessWidget {
   const OperationsHome({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('عمليات الفروع')),
-    body: ListView(
-      children: [
-        for (final (route, title) in const [
-          ('sales', 'المبيعات والورديات'),
-          ('inventory', 'دليل الخامات'),
-          ('stock', 'مخزون الفروع'),
-          ('reports', 'التقارير وسجل التدقيق'),
-          ('supply', 'طلبات التوريد'),
-          ('transfers', 'التحويلات بين الفروع'),
-        ])
-          ListTile(
-            title: Text(title),
-            trailing: const Icon(Icons.arrow_forward),
-            onTap: () => context.push('/operations/$route'),
-          ),
-      ],
+    backgroundColor: AppColors.surface,
+    appBar: AppBar(
+      backgroundColor: AppColors.surface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      title: Text(
+        'عمليات الفروع',
+        style: AppTypography.headlineSm.copyWith(fontSize: 18),
+      ),
+    ),
+    body: SafeArea(
+      child: ListView.separated(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        itemCount: _modules.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return RmsCard(
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryFixed,
+                      borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                    ),
+                    child: const Icon(
+                      Icons.dashboard_customize_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مركز إدارة العمليات التشغيلية',
+                          style: AppTypography.labelMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'اختر القسم المطلوب لإدارة المبيعات، المخزون، التوريد، والتحويلات',
+                          style: AppTypography.bodySm.copyWith(
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final item = _modules[index - 1];
+          return _ActionCard(
+            icon: item.icon,
+            accentColor: item.color,
+            title: item.title,
+            subtitle: item.subtitle,
+            onTap: () => context.push('/operations/${item.route}'),
+          );
+        },
+      ),
     ),
   );
 }
@@ -42,46 +164,83 @@ class OperationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const supplyUrl = String.fromEnvironment('RAS_SUPPLY_API_BASE_URL');
+    const supplyUrl = String.fromEnvironment(
+      'RAS_SUPPLY_API_BASE_URL',
+      defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+    );
+    final meta = _moduleMeta(module);
     final (title, url) = switch (module) {
       'sales' => (
         'المبيعات والورديات',
-        const String.fromEnvironment('RAS_SALES_API_BASE_URL'),
+        const String.fromEnvironment(
+          'RAS_SALES_API_BASE_URL',
+          defaultValue:
+              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+        ),
       ),
       'inventory' => ('دليل الخامات', supplyUrl),
       'stock' => (
         'مخزون الفروع',
-        const String.fromEnvironment('RAS_STOCK_API_BASE_URL'),
+        const String.fromEnvironment(
+          'RAS_STOCK_API_BASE_URL',
+          defaultValue:
+              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+        ),
       ),
       'reports' => (
         'التقارير وسجل التدقيق',
-        const String.fromEnvironment('RAS_REPORTS_API_BASE_URL'),
+        const String.fromEnvironment(
+          'RAS_REPORTS_API_BASE_URL',
+          defaultValue:
+              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+        ),
       ),
       'supply' => ('طلبات التوريد', supplyUrl),
       'transfers' => (
         'التحويلات بين الفروع',
-        const String.fromEnvironment('RAS_TRANSFER_API_BASE_URL'),
+        const String.fromEnvironment(
+          'RAS_TRANSFER_API_BASE_URL',
+          defaultValue:
+              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+        ),
       ),
       _ => ('عمليات الفروع', ''),
     };
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: _body(context, url),
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          title,
+          style: AppTypography.headlineSm.copyWith(fontSize: 18),
+        ),
+      ),
+      body: SafeArea(child: _body(context, url, meta)),
     );
   }
 
-  Widget _body(BuildContext context, String url) {
+  Widget _body(BuildContext context, String url, _ModuleMeta? meta) {
     final session = sl<AuthBloc>().state.session;
     final allowed =
         session?.role == StaffRole.ceo ||
         (session?.role == StaffRole.branchManager &&
             session!.branchId.isNotEmpty);
     if (!allowed) {
-      return const Center(child: Text('العمليات متاحة للإدارة ومديري الفروع'));
+      return const _StatusCard(
+        icon: Icons.lock_outline_rounded,
+        title: 'صلاحية غير متاحة',
+        subtitle: 'العمليات متاحة للإدارة ومديري الفروع',
+        color: AppColors.error,
+      );
     }
     if (url.isEmpty) {
-      return const Center(
-        child: Text('عنوان الخدمة غير مضبوط في نسخة التطبيق'),
+      return const _StatusCard(
+        icon: Icons.cloud_off_rounded,
+        title: 'الخدمة غير مهيأة',
+        subtitle: 'عنوان الخدمة غير مضبوط في نسخة التطبيق',
+        color: AppColors.warning,
       );
     }
     final api = OperationsApi(
@@ -97,21 +256,344 @@ class OperationsScreen extends StatelessWidget {
       'transfers' => api.transfers,
       _ => const <Operation>[],
     };
-    return ListView(
-      children: [
-        for (final operation in operations)
-          ListTile(
-            title: Text(operation.title),
-            trailing: const Icon(Icons.arrow_forward),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => OperationForm(operation: operation),
-              ),
+
+    if (operations.isEmpty) {
+      return const _StatusCard(
+        icon: Icons.inbox_outlined,
+        title: 'لا توجد عمليات',
+        subtitle: 'لم يتم العثور على عمليات متاحة لهذا القسم',
+        color: AppColors.secondary,
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      itemCount: operations.length + 1,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          final accent = meta?.color ?? AppColors.primary;
+          return RmsCard(
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                  ),
+                  child: Icon(
+                    meta?.icon ?? Icons.apps_rounded,
+                    color: accent,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        meta?.title ?? 'عمليات الفروع',
+                        style: AppTypography.labelMd.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        meta?.subtitle ?? 'اختر العملية المطلوبة للتنفيذ أو العرض',
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                  ),
+                  child: Text(
+                    '${operations.length} عمليات',
+                    style: AppTypography.labelSm.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final operation = operations[index - 1];
+        final isMutation = operation.changesData;
+        final accent = isMutation ? AppColors.primary : AppColors.tertiary;
+        return _ActionCard(
+          icon: _operationIcon(operation),
+          accentColor: accent,
+          title: operation.title,
+          subtitle: _operationSubtitle(operation),
+          badgeLabel: isMutation ? 'تنفيذ' : 'عرض',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => OperationForm(operation: operation),
             ),
           ),
-      ],
+        );
+      },
     );
   }
+
+  IconData _operationIcon(Operation operation) {
+    final title = operation.title;
+    if (title.contains('فتح') || title.contains('إضافة') || title.contains('جديد')) {
+      return Icons.add_circle_outline_rounded;
+    }
+    if (title.contains('إغلاق') || title.contains('رفض') || title.contains('إلغاء')) {
+      return Icons.cancel_outlined;
+    }
+    if (title.contains('موافقة') || title.contains('استلام')) {
+      return Icons.check_circle_outline_rounded;
+    }
+    if (title.contains('شحن') || title.contains('إرسال')) {
+      return Icons.local_shipping_outlined;
+    }
+    if (title.contains('تعديل') || title.contains('تسوية')) {
+      return Icons.tune_rounded;
+    }
+    if (title.contains('صرف')) {
+      return Icons.remove_circle_outline_rounded;
+    }
+    if (title.contains('تقرير') || title.contains('ملخص') || title.contains('إحصائيات')) {
+      return Icons.bar_chart_rounded;
+    }
+    if (title.contains('سجل')) {
+      return Icons.history_rounded;
+    }
+    if (title.contains('تسجيل بيع')) {
+      return Icons.receipt_long_rounded;
+    }
+    return operation.changesData
+        ? Icons.edit_note_rounded
+        : Icons.visibility_outlined;
+  }
+
+  String _operationSubtitle(Operation operation) {
+    final count = operation.fields.length;
+    if (operation.changesData) {
+      if (count == 0) return 'إجراء تشغيلي مباشر';
+      return 'إجراء تشغيلي • $count ${count == 1 ? 'حقل' : 'حقول'} إدخال';
+    }
+    if (count == 0) return 'استعلام وعرض مباشر للبيانات';
+    return 'استعلام وعرض البيانات • $count ${count == 1 ? 'فلتر' : 'فلاتر'}';
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.badgeLabel,
+  });
+
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final String? badgeLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.xlAll,
+        boxShadow: AppShadows.sm,
+        border: Border.all(
+          color: AppColors.surfaceContainerHigh,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppRadius.xlAll,
+        child: InkWell(
+          borderRadius: AppRadius.xlAll,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                  ),
+                  child: Icon(icon, color: accentColor, size: 24),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: AppTypography.labelMd.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (badgeLabel != null) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimens.radiusFull,
+                                ),
+                              ),
+                              child: Text(
+                                badgeLabel!,
+                                style: AppTypography.labelSm.copyWith(
+                                  color: accentColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: RmsCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                ),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                title,
+                style: AppTypography.labelMd.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                subtitle,
+                style: AppTypography.bodySm.copyWith(color: AppColors.secondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DropdownOption {
+  const _DropdownOption({required this.value, required this.label});
+
+  final String value;
+  final String label;
+}
+
+class _LookupSpec {
+  const _LookupSpec({
+    required this.endpoint,
+    required this.listKeys,
+    required this.formatLabel,
+  });
+
+  final String endpoint;
+  final List<String> listKeys;
+  final String Function(Map<dynamic, dynamic> item) formatLabel;
+}
+
+class _LineRowEntry {
+  _LineRowEntry(this.id, this.cells);
+
+  final int id;
+  final List<String> cells;
 }
 
 class OperationForm extends StatefulWidget {
@@ -126,73 +608,503 @@ class _OperationFormState extends State<OperationForm> {
   late final Map<String, String> _values = {
     for (final field in widget.operation.fields) field.key: field.initial,
   };
-  Future<List<Branch>>? _branches;
+  final Map<String, Future<List<_DropdownOption>>> _lookups = {};
+  final Map<String, List<_LineRowEntry>> _lineRows = {};
+  int _nextRowId = 1;
 
-  bool _isBranchField(OperationField field) => const {
-    'branch_id',
-    'source_branch_id',
-    'dest_branch_id',
-  }.contains(field.key);
+  static final _branchSpec = _LookupSpec(
+    endpoint: '/api/v1/branches',
+    listKeys: const ['branches', 'data', 'items'],
+    formatLabel: (row) {
+      final name = '${row['name'] ?? ''}'.trim();
+      final id = '${row['id'] ?? ''}'.trim();
+      return name.isNotEmpty ? name : id;
+    },
+  );
+
+  static final _goodSpec = _LookupSpec(
+    endpoint: '/api/v1/central-kitchen/inventory/goods',
+    listKeys: const ['goods', 'items', 'data'],
+    formatLabel: (row) {
+      final name = '${row['name'] ?? ''}'.trim();
+      final sku = '${row['sku'] ?? ''}'.trim();
+      final id = '${row['id'] ?? ''}'.trim();
+      if (name.isNotEmpty && sku.isNotEmpty) return '$name ($sku)';
+      if (name.isNotEmpty) return name;
+      return id;
+    },
+  );
+
+  static final _menuItemSpec = _LookupSpec(
+    endpoint: '/api/v1/menu/items',
+    listKeys: const ['items', 'menu_items', 'data'],
+    formatLabel: (row) {
+      final name = '${row['name'] ?? ''}'.trim();
+      final price = row['selling_price'];
+      final id = '${row['id'] ?? ''}'.trim();
+      if (name.isNotEmpty && price != null && '$price'.trim().isNotEmpty) {
+        return '$name ($price)';
+      }
+      if (name.isNotEmpty) return name;
+      return id;
+    },
+  );
+
+  static final _shiftSpec = _LookupSpec(
+    endpoint: '/api/v1/sales/shifts',
+    listKeys: const ['shifts', 'items', 'data'],
+    formatLabel: (row) {
+      final id = '${row['id'] ?? ''}'.trim();
+      final status = '${row['status'] ?? ''}'.trim();
+      return status.isNotEmpty ? '$id ($status)' : id;
+    },
+  );
+
+  static final _employeeSpec = _LookupSpec(
+    endpoint: '/api/v1/employees',
+    listKeys: const ['employees', 'items', 'data'],
+    formatLabel: (row) {
+      final name = '${row['name'] ?? ''}'.trim();
+      final id = '${row['id'] ?? ''}'.trim();
+      return name.isNotEmpty ? name : id;
+    },
+  );
+
+  static final _categorySpec = _LookupSpec(
+    endpoint: '/api/v1/menu/categories',
+    listKeys: const ['categories', 'items', 'data'],
+    formatLabel: (row) {
+      final name = '${row['name'] ?? ''}'.trim();
+      final id = '${row['id'] ?? ''}'.trim();
+      return name.isNotEmpty ? name : id;
+    },
+  );
+
+  static const _unitDefaults = <_DropdownOption>[
+    _DropdownOption(value: 'kg', label: 'كيلوجرام (kg)'),
+    _DropdownOption(value: 'g', label: 'جرام (g)'),
+    _DropdownOption(value: 'L', label: 'لتر (L)'),
+    _DropdownOption(value: 'ml', label: 'ملليلتر (ml)'),
+    _DropdownOption(value: 'pcs', label: 'قطعة (pcs)'),
+    _DropdownOption(value: 'box', label: 'صندوق (box)'),
+    _DropdownOption(value: 'pack', label: 'عبوة (pack)'),
+  ];
+
+  _LookupSpec? _lookupSpec(String fieldKey) => switch (fieldKey) {
+    'branch_id' || 'source_branch_id' || 'dest_branch_id' => _branchSpec,
+    'good_id' => _goodSpec,
+    'menu_item_id' => _menuItemSpec,
+    'shift_id' => _shiftSpec,
+    'manager_id' => _employeeSpec,
+    'category' => _categorySpec,
+    _ => null,
+  };
 
   @override
   void initState() {
     super.initState();
-    if (widget.operation.fields.any(_isBranchField)) {
-      _branches = sl<BranchRepository>().getBranches();
+    for (final field in widget.operation.fields) {
+      final directSpec = _lookupSpec(field.key);
+      if (directSpec != null) {
+        _ensureLookup(directSpec);
+      }
+      if (field.kind == InputKind.lines && field.columns.isNotEmpty) {
+        var hasLookupColumn = false;
+        for (final column in field.columns) {
+          final colSpec = _lookupSpec(column.key);
+          if (colSpec != null) {
+            hasLookupColumn = true;
+            _ensureLookup(colSpec);
+          }
+        }
+        if (hasLookupColumn) {
+          _lineRows[field.key] = _initialLineRows(field);
+        }
+      }
     }
   }
 
-  Widget _branchInput(OperationField field, bool enabled) =>
-      FutureBuilder<List<Branch>>(
-        future: _branches,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Column(
-              children: [
-                _textInput(field, enabled),
-                TextButton(
-                  onPressed: enabled
-                      ? () => setState(() {
-                          _branches = sl<BranchRepository>().getBranches();
-                        })
-                      : null,
-                  child: const Text('إعادة تحميل الفروع'),
+  List<_LineRowEntry> _initialLineRows(OperationField field) {
+    final existing = field.initial
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .map((line) {
+          final parts = line.split(',');
+          return _LineRowEntry(
+            _nextRowId++,
+            List<String>.generate(
+              field.columns.length,
+              (index) => index < parts.length ? parts[index].trim() : '',
+            ),
+          );
+        })
+        .toList();
+    if (existing.isNotEmpty) return existing;
+    return [
+      _LineRowEntry(
+        _nextRowId++,
+        List<String>.filled(field.columns.length, ''),
+      ),
+    ];
+  }
+
+  Future<List<_DropdownOption>> _ensureLookup(_LookupSpec spec) =>
+      _lookups.putIfAbsent(spec.endpoint, () => _fetchOptions(spec));
+
+  void _reloadLookup(_LookupSpec spec) {
+    setState(() {
+      _lookups[spec.endpoint] = _fetchOptions(spec);
+    });
+  }
+
+  Future<List<_DropdownOption>> _fetchOptions(_LookupSpec spec) async {
+    if (!sl.isRegistered<AuthenticatedApi>()) return const [];
+    final payload = await sl<AuthenticatedApi>().get(spec.endpoint);
+    final rows = _extractRows(payload, spec.listKeys);
+    final seen = <String>{};
+    final options = <_DropdownOption>[];
+    for (final row in rows) {
+      final id = '${row['id'] ?? ''}'.trim();
+      if (id.isEmpty || !seen.add(id)) continue;
+      options.add(_DropdownOption(value: id, label: spec.formatLabel(row)));
+    }
+    return options;
+  }
+
+  List<Map<dynamic, dynamic>> _extractRows(
+    dynamic payload,
+    List<String> preferredKeys,
+  ) {
+    if (payload is List) {
+      return payload.whereType<Map<dynamic, dynamic>>().toList();
+    }
+    if (payload is Map) {
+      for (final key in [...preferredKeys, 'data', 'items', 'results', 'rows']) {
+        final candidate = payload[key];
+        if (candidate is List) {
+          return candidate.whereType<Map<dynamic, dynamic>>().toList();
+        }
+      }
+    }
+    return const [];
+  }
+
+  String _cleanFieldLabel(OperationField field) =>
+      field.label.replaceFirst('معرّف ', '');
+
+  String _optionalEmptyLabel(String fieldKey) => switch (fieldKey) {
+    'branch_id' || 'source_branch_id' || 'dest_branch_id' => 'كل الفروع',
+    _ => 'الكل',
+  };
+
+  Widget _lookupInput(
+    OperationField field,
+    _LookupSpec spec,
+    bool enabled,
+  ) {
+    final cleanLabel = _cleanFieldLabel(field);
+    return FutureBuilder<List<_DropdownOption>>(
+      future: _ensureLookup(spec),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _textInput(field, enabled),
+              const SizedBox(height: 6),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: enabled ? () => _reloadLookup(spec) : null,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text('إعادة تحميل $cleanLabel'),
+                ),
+              ),
+            ],
+          );
+        }
+        if (!snapshot.hasData) {
+          return InputDecorator(
+            decoration: InputDecoration(
+              labelText: cleanLabel,
+              helperText: 'جارٍ تحميل الخيارات...',
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            ),
+          );
+        }
+        final options = snapshot.data!;
+        if (options.isEmpty) {
+          return _textInput(field, enabled);
+        }
+        final current = _values[field.key];
+        final selectedValue = options.any((item) => item.value == current)
+            ? current
+            : field.optional
+            ? ''
+            : null;
+        return DropdownButtonFormField<String>(
+          initialValue: selectedValue,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: cleanLabel),
+          hint: Text('اختر $cleanLabel'),
+          items: [
+            if (field.optional)
+              DropdownMenuItem(
+                value: '',
+                child: Text(_optionalEmptyLabel(field.key)),
+              ),
+            for (final option in options)
+              DropdownMenuItem(
+                value: option.value,
+                child: Text(
+                  option.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: enabled
+              ? (value) => setState(() => _values[field.key] = value ?? '')
+              : null,
+        );
+      },
+    );
+  }
+
+  void _syncLinesValue(String fieldKey) {
+    final rows = _lineRows[fieldKey];
+    if (rows == null) return;
+    _values[fieldKey] = rows
+        .where((row) => row.cells.any((cell) => cell.trim().isNotEmpty))
+        .map((row) => row.cells.join(','))
+        .join('\n');
+  }
+
+  Widget _linesWithLookupInput(OperationField field, bool enabled) {
+    final lookupColumns = <(int, OperationField, _LookupSpec)>[];
+    for (var i = 0; i < field.columns.length; i++) {
+      final col = field.columns[i];
+      final spec = _lookupSpec(col.key);
+      if (spec != null) lookupColumns.add((i, col, spec));
+    }
+    if (lookupColumns.isEmpty) {
+      return _textInput(field, enabled);
+    }
+
+    final primaryLookup = lookupColumns.first;
+    final rows = _lineRows.putIfAbsent(
+      field.key,
+      () => _initialLineRows(field),
+    );
+
+    return FutureBuilder<List<_DropdownOption>>(
+      future: _ensureLookup(primaryLookup.$3),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _textInput(field, enabled),
+              const SizedBox(height: 6),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed:
+                      enabled ? () => _reloadLookup(primaryLookup.$3) : null,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text('إعادة تحميل ${_cleanFieldLabel(primaryLookup.$2)}'),
+                ),
+              ),
+            ],
+          );
+        }
+        if (!snapshot.hasData) {
+          return InputDecorator(
+            decoration: InputDecoration(
+              labelText: field.label,
+              helperText: 'جارٍ تحميل الخيارات...',
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            ),
+          );
+        }
+        final options = snapshot.data!;
+        if (options.isEmpty) {
+          return _textInput(field, enabled);
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLow,
+            borderRadius: AppRadius.xlAll,
+            border: Border.all(color: AppColors.surfaceContainerHigh),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    field.label,
+                    style: AppTypography.labelMd.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: enabled
+                        ? () {
+                            setState(() {
+                              rows.add(
+                                _LineRowEntry(
+                                  _nextRowId++,
+                                  List<String>.filled(field.columns.length, ''),
+                                ),
+                              );
+                            });
+                          }
+                        : null,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('إضافة بند'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) ...[
+                if (rowIndex > 0) const SizedBox(height: AppSpacing.sm),
+                Container(
+                  key: ValueKey('line-${field.key}-${rows[rowIndex].id}'),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: AppRadius.lgAll,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'بند #${rowIndex + 1}',
+                            style: AppTypography.labelSm.copyWith(
+                              color: AppColors.secondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (rows.length > 1)
+                            IconButton(
+                              onPressed: enabled
+                                  ? () {
+                                      setState(() {
+                                        rows.removeAt(rowIndex);
+                                        _syncLinesValue(field.key);
+                                      });
+                                    }
+                                  : null,
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                color: AppColors.error,
+                                size: 20,
+                              ),
+                              tooltip: 'حذف البند',
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      for (
+                        var colIndex = 0;
+                        colIndex < field.columns.length;
+                        colIndex++
+                      ) ...[
+                        if (colIndex > 0) const SizedBox(height: AppSpacing.sm),
+                        _lineColumnWidget(
+                          fieldKey: field.key,
+                          column: field.columns[colIndex],
+                          row: rows[rowIndex],
+                          colIndex: colIndex,
+                          enabled: enabled,
+                          preloadedOptions:
+                              colIndex == primaryLookup.$1 ? options : null,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const LinearProgressIndicator();
-          }
-          final branches = snapshot.data!;
-          if (branches.isEmpty) {
-            return const ListTile(
-              title: Text('مفيش فروع متاحة. أضف فرع من شاشة الفروع أولًا.'),
-            );
-          }
-          final current = _values[field.key];
-          return DropdownButtonFormField<String>(
-            initialValue: branches.any((branch) => branch.id == current)
-                ? current
-                : field.optional
-                ? ''
-                : null,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: field.label.replaceFirst('معرّف ', ''),
-            ),
-            items: [
-              if (field.optional)
-                const DropdownMenuItem(value: '', child: Text('كل الفروع')),
-              for (final branch in branches)
-                DropdownMenuItem(value: branch.id, child: Text(branch.name)),
             ],
-            onChanged: enabled
-                ? (value) => _values[field.key] = value ?? ''
-                : null,
-          );
-        },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _lineColumnWidget({
+    required String fieldKey,
+    required OperationField column,
+    required _LineRowEntry row,
+    required int colIndex,
+    required bool enabled,
+    List<_DropdownOption>? preloadedOptions,
+  }) {
+    final spec = _lookupSpec(column.key);
+    final cleanLabel = _cleanFieldLabel(column);
+    if (spec != null && preloadedOptions != null) {
+      final current = row.cells[colIndex];
+      final selectedValue =
+          preloadedOptions.any((item) => item.value == current)
+          ? current
+          : null;
+      return DropdownButtonFormField<String>(
+        initialValue: selectedValue,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: cleanLabel),
+        hint: Text('اختر $cleanLabel'),
+        items: [
+          for (final option in preloadedOptions)
+            DropdownMenuItem(
+              value: option.value,
+              child: Text(
+                option.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: enabled
+            ? (value) {
+                setState(() {
+                  row.cells[colIndex] = value ?? '';
+                  _syncLinesValue(fieldKey);
+                });
+              }
+            : null,
       );
+    }
+
+    return TextFormField(
+      initialValue: row.cells[colIndex],
+      enabled: enabled,
+      keyboardType:
+          column.kind == InputKind.positive ||
+              column.kind == InputKind.nonnegative ||
+              column.kind == InputKind.number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      decoration: InputDecoration(labelText: column.label),
+      onChanged: (value) {
+        row.cells[colIndex] = value.trim();
+        _syncLinesValue(fieldKey);
+      },
+    );
+  }
 
   bool _busy = false;
   bool _completed = false;
@@ -221,7 +1133,11 @@ class _OperationFormState extends State<OperationForm> {
       _response = response;
       _completed = true;
     } on Exception catch (error) {
-      if (mounted) _error = menuErrorMessage(error);
+      if (mounted) {
+        _error = error is ApiException
+            ? error.message
+            : '${menuErrorMessage(error)} ($error)';
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -232,57 +1148,177 @@ class _OperationFormState extends State<OperationForm> {
     final operation = widget.operation;
     final committed = _completed && operation.changesData;
     return Scaffold(
-      appBar: AppBar(title: Text(operation.title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final field in operation.fields)
-            _input(field, !_busy && !committed),
-          FilledButton(
-            onPressed: _busy || committed ? null : _submit,
-            child: Text(
-              _busy
-                  ? 'جارٍ التنفيذ…'
-                  : operation.changesData
-                  ? 'تأكيد العملية'
-                  : 'عرض',
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          operation.title,
+          style: AppTypography.headlineSm.copyWith(fontSize: 18),
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            RmsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final field in operation.fields)
+                    _input(field, !_busy && !committed),
+                  SizedBox(
+                    height: AppSizes.controlHeight,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.onPrimary,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.xlAll,
+                        ),
+                      ),
+                      onPressed: _busy || committed ? null : _submit,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.onPrimary,
+                              ),
+                            )
+                          : Icon(
+                              operation.changesData
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.search_rounded,
+                            ),
+                      label: Text(
+                        _busy
+                            ? 'جارٍ التنفيذ…'
+                            : operation.changesData
+                            ? 'تأكيد العملية'
+                            : 'عرض',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (_error case final String error)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(error),
-            ),
-          if (_completed) ...[
-            if (operation.changesData)
-              const ListTile(title: Text('تم تنفيذ العملية')),
-            _Result(data: _response),
+            if (_error case final String error) ...[
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.errorContainer,
+                  borderRadius: AppRadius.xlAll,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        error,
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (_completed) ...[
+              const SizedBox(height: AppSpacing.md),
+              if (operation.changesData) ...[
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.successContainer,
+                    borderRadius: AppRadius.xlAll,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.success,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        'تم تنفيذ العملية بنجاح',
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.onSuccessContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              _Result(data: _response),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _input(OperationField field, bool enabled) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: _isBranchField(field) && _branches != null
-        ? _branchInput(field, enabled)
-        : field.choices.isNotEmpty
-        ? DropdownButtonFormField<String>(
-            initialValue: field.initial,
-            decoration: InputDecoration(labelText: field.label),
-            items: field.choices
-                .map(
-                  (value) => DropdownMenuItem(
-                    value: value,
-                    child: Text(_label(value)),
-                  ),
-                )
-                .toList(),
-            onChanged: enabled ? (value) => _values[field.key] = value! : null,
-          )
-        : _textInput(field, enabled),
-  );
+  Widget _input(OperationField field, bool enabled) {
+    if (field.key == 'unit') {
+      final current = (_values[field.key] ?? '').trim();
+      final value = _unitDefaults.any((o) => o.value == current) ? current : null;
+      return DropdownButtonFormField<String>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: field.label,
+          hintText: 'اختر وحدة القياس',
+          border: const OutlineInputBorder(),
+        ),
+        items: _unitDefaults
+            .map((o) => DropdownMenuItem<String>(value: o.value, child: Text(o.label)))
+            .toList(),
+        onChanged: enabled
+            ? (selected) {
+                if (selected != null) {
+                  setState(() => _values[field.key] = selected);
+                }
+              }
+            : null,
+      );
+    }
+    final spec = _lookupSpec(field.key);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: spec != null
+          ? _lookupInput(field, spec, enabled)
+          : field.kind == InputKind.lines &&
+                field.columns.any((c) => _lookupSpec(c.key) != null)
+          ? _linesWithLookupInput(field, enabled)
+          : field.choices.isNotEmpty
+          ? DropdownButtonFormField<String>(
+              initialValue: field.initial,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: field.label),
+              items: field.choices
+                  .map(
+                    (value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(_label(value)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: enabled
+                  ? (value) => setState(() => _values[field.key] = value ?? '')
+                  : null,
+            )
+          : _textInput(field, enabled),
+    );
+  }
 
   Widget _textInput(OperationField field, bool enabled) => TextFormField(
     initialValue: field.initial,
@@ -364,15 +1400,18 @@ class _Result extends StatelessWidget {
     null => const SizedBox.shrink(),
     final List rows =>
       rows.isEmpty
-          ? const ListTile(title: Text('مفيش بيانات'))
+          ? const RmsCard(
+              child: ListTile(
+                leading: Icon(Icons.inbox_outlined),
+                title: Text('مفيش بيانات'),
+              ),
+            )
           : Column(
               children: rows
                   .map(
-                    (row) => Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: _Result(data: row),
-                      ),
+                    (row) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: RmsCard(child: _Result(data: row)),
                     ),
                   )
                   .toList(),
@@ -388,16 +1427,26 @@ class _Result extends StatelessWidget {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(_label(entry.key.toString())),
+                        Text(
+                          _label(entry.key.toString()),
+                          style: AppTypography.labelMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         _Result(data: entry.value),
                       ],
                     )
                   : SelectableText(
                       '${_label(entry.key.toString())}: ${_label(entry.value.toString())}',
+                      style: AppTypography.bodySm,
                     ),
             ),
       ],
     ),
-    final value => SelectableText(value.toString()),
+    final value => SelectableText(
+      value.toString(),
+      style: AppTypography.bodySm,
+    ),
   };
 }
