@@ -10,7 +10,6 @@ import '../../core/widgets/error_dialog.dart';
 import '../../core/widgets/rms_card.dart';
 import '../auth/domain/entities/user_session.dart';
 import '../auth/presentation/bloc/auth_bloc.dart';
-import '../menu/presentation/widgets/menu_load_view.dart';
 import 'operations_api.dart';
 
 class _ModuleMeta {
