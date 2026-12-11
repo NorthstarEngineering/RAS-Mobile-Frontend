@@ -71,13 +71,13 @@ jobs:
           retention-days: 7
 
       - name: Upload GitHub Pages artifact
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/codex/backend-operations-integration' || github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci')
+        if: github.event_name == 'push' && vars.RAS_BACKEND_READY == 'true' && (github.ref == 'refs/heads/codex/backend-operations-integration' || github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci')
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web/
 
   deploy-pages:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/codex/backend-operations-integration' || github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci')
+    if: github.event_name == 'push' && vars.RAS_BACKEND_READY == 'true' && (github.ref == 'refs/heads/codex/backend-operations-integration' || github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci')
     needs: build-web
     runs-on: ubuntu-latest
     environment:
