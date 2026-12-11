@@ -52,7 +52,7 @@ jobs:
 
       - name: Build release web application
         run: |
-          flutter build web --release --no-pub \
+          flutter build web --release --no-pub --base-href /RAS-Mobile-Frontend/ \
             --dart-define=RAS_API_BASE_URL="${{ vars.RAS_API_BASE_URL || 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev' }}" \
             --dart-define=RAS_MENU_API_BASE_URL="${{ vars.RAS_MENU_API_BASE_URL || 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev' }}" \
             --dart-define=RAS_COST_API_BASE_URL="${{ vars.RAS_COST_API_BASE_URL || 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev' }}" \
