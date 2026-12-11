@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: flutter-web-ci-${{ github.ref }}
@@ -67,3 +69,21 @@ jobs:
           path: build/web/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web/
+
+  deploy-pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/ras-k8s-lab-web-ci'
+    needs: build-web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
