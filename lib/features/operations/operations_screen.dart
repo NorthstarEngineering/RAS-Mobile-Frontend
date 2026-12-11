@@ -6,6 +6,7 @@ import '../../core/network/authenticated_api.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/error_dialog.dart';
 import '../../core/widgets/rms_card.dart';
 import '../auth/domain/entities/user_session.dart';
 import '../auth/presentation/bloc/auth_bloc.dart';
@@ -1134,9 +1135,8 @@ class _OperationFormState extends State<OperationForm> {
       _completed = true;
     } on Exception catch (error) {
       if (mounted) {
-        _error = error is ApiException
-            ? error.message
-            : '${menuErrorMessage(error)} ($error)';
+        _error = friendlyErrorMessage(error);
+        await showUserErrorDialog(context, error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
