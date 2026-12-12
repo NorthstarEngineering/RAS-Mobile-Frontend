@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/di/service_locator.dart';
+import '../../../../core/network/authenticated_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -15,64 +18,186 @@ class EmployeeAttendanceHistoryScreen extends StatefulWidget {
 
 class _EmployeeAttendanceHistoryScreenState
     extends State<EmployeeAttendanceHistoryScreen> {
-  final String _currentMonth = 'أبريل 2024';
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<_AttendanceHistoryEntry> _records = const [];
 
-  final List<Map<String, dynamic>> _mockDays = [
-    {
-      'date': 'الثلاثاء، 16 أبريل',
-      'checkIn': '09:42 ص',
-      'checkOut': '05:05 م',
-      'delay': 'تأخير 42 دقيقة',
-      'deduction': '50 ج.م',
-      'isLate': true,
-      'isOff': false,
-    },
-    {
-      'date': 'الإثنين، 15 أبريل',
-      'checkIn': '08:55 ص',
-      'checkOut': '05:10 م',
-      'delay': 'حضور منضبط',
-      'deduction': '0 ج.م',
-      'isLate': false,
-      'isOff': false,
-    },
-    {
-      'date': 'الأحد، 14 أبريل',
-      'checkIn': '08:58 ص',
-      'checkOut': '05:02 م',
-      'delay': 'حضور منضبط',
-      'deduction': '0 ج.م',
-      'isLate': false,
-      'isOff': false,
-    },
-    {
-      'date': 'السبت، 13 أبريل',
-      'checkIn': '09:10 ص',
-      'checkOut': '05:00 م',
-      'delay': 'تأخير 10 د (ضمن السماح)',
-      'deduction': '0 ج.م',
-      'isLate': false,
-      'isOff': false,
-    },
-    {
-      'date': 'الجمعة، 12 أبريل',
-      'checkIn': '-',
-      'checkOut': '-',
-      'delay': 'راحة أسبوعية',
-      'deduction': '0 ج.م',
-      'isLate': false,
-      'isOff': true,
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    if (!sl.isRegistered<AuthenticatedApi>()) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'خدمة الاتصال بالخادم غير مفعلة';
+      });
+      return;
+    }
+
+    try {
+      final data = await sl<AuthenticatedApi>().get('/api/v1/attendance/history');
+      final entries = _parseHistory(data);
+      if (!mounted) return;
+      setState(() {
+        _records = entries;
+        _isLoading = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = error.message;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'تعذر تحميل سجل الحضور التاريخي: $error';
+      });
+    }
+  }
+
+  List<_AttendanceHistoryEntry> _parseHistory(dynamic data) {
+    final dynamic rawList = data is List
+        ? data
+        : data is Map
+        ? (data['records'] ??
+              data['history'] ??
+              data['attendance'] ??
+              data['items'] ??
+              data['data'])
+        : null;
+    if (rawList is! List) return const [];
+    return rawList.whereType<Map>().map(_AttendanceHistoryEntry.fromJson).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final name = widget.employeeName ?? 'مصطفى خالد عثمان';
+    final displayName =
+        widget.employeeName ??
+        _records.map((r) => r.employeeName).firstWhere(
+          (name) => name != null && name.isNotEmpty,
+          orElse: () => null,
+        ) ??
+        'سجل حضور الطاقم';
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(title: const Text('سجل الحضور التاريخي')),
-      body: SingleChildScrollView(
+      appBar: AppBar(
+        title: const Text('سجل الحضور التاريخي'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث السجل',
+            onPressed: _isLoading ? null : _loadHistory,
+          ),
+        ],
+      ),
+      body: _buildBody(displayName),
+    );
+  }
+
+  Widget _buildBody(String displayName) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppDimens.paddingLg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 48,
+                color: AppColors.error,
+              ),
+              const SizedBox(height: AppDimens.paddingMd),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMd,
+              ),
+              const SizedBox(height: AppDimens.paddingMd),
+              ElevatedButton.icon(
+                onPressed: _loadHistory,
+                icon: const Icon(Icons.refresh),
+                label: const Text('إعادة المحاولة'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_records.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppDimens.paddingLg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.event_busy_outlined,
+                size: 48,
+                color: AppColors.secondary,
+              ),
+              const SizedBox(height: AppDimens.paddingMd),
+              Text(
+                'لا توجد سجلات حضور تاريخية حالياً',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMd.copyWith(color: AppColors.secondary),
+              ),
+              const SizedBox(height: AppDimens.paddingMd),
+              OutlinedButton.icon(
+                onPressed: _loadHistory,
+                icon: const Icon(Icons.refresh),
+                label: const Text('تحديث'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final totalRecords = _records.length;
+    final activeShifts = _records.where((r) => !r.isOff).toList();
+    final completedCount = activeShifts.where((r) => !r.isAbsent).length;
+    final onTimeCount = activeShifts
+        .where((r) => !r.isLate && !r.isAbsent)
+        .length;
+    final punctualityRate = activeShifts.isEmpty
+        ? 0.0
+        : (onTimeCount / activeShifts.length) * 100;
+    final totalDelayMinutes = _records.fold<int>(
+      0,
+      (sum, r) => sum + r.delayMinutes,
+    );
+    final totalDeductions = _records.fold<double>(
+      0,
+      (sum, r) => sum + r.deductionAmount,
+    );
+    final deductionsCount = _records
+        .where((r) => r.deductionAmount > 0)
+        .length;
+
+    return RefreshIndicator(
+      onRefresh: _loadHistory,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppDimens.paddingMd),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,13 +236,13 @@ class _EmployeeAttendanceHistoryScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          name,
+                          displayName,
                           style: AppTypography.labelMd.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          'طاهي خط ساخن • الفرع الرئيسي وسط البلد',
+                          'إجمالي السجلات المحملة: $totalRecords',
                           style: AppTypography.bodySm.copyWith(
                             color: AppColors.secondary,
                             fontSize: 11,
@@ -125,76 +250,6 @@ class _EmployeeAttendanceHistoryScreenState
                         ),
                       ],
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusFull),
-                    ),
-                    child: Text(
-                      'دوام كامل',
-                      style: AppTypography.labelSm.copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppDimens.paddingMd),
-
-            // Month Selector
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppDimens.radiusXl),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x06000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: () {},
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.calendar_month,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _currentMonth,
-                        style: AppTypography.labelMd.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '(01 - 30 أبريل)',
-                        style: AppTypography.labelSm.copyWith(
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: () {},
                   ),
                 ],
               ),
@@ -206,9 +261,9 @@ class _EmployeeAttendanceHistoryScreenState
               children: [
                 Expanded(
                   child: _buildMetricTile(
-                    'الورديات المكتملة',
-                    '22',
-                    '/ 24 وردية',
+                    'الورديات المسجلة',
+                    '$completedCount',
+                    '/ $totalRecords سجل',
                     AppColors.primary,
                   ),
                 ),
@@ -216,7 +271,7 @@ class _EmployeeAttendanceHistoryScreenState
                 Expanded(
                   child: _buildMetricTile(
                     'نسبة الانضباط',
-                    '91.6%',
+                    '${punctualityRate.toStringAsFixed(1)}%',
                     'التزام المواعيد',
                     const Color(0xFF2E8B2E),
                   ),
@@ -229,17 +284,17 @@ class _EmployeeAttendanceHistoryScreenState
                 Expanded(
                   child: _buildMetricTile(
                     'دقائق التأخير',
-                    '52 د',
-                    'إجمالي الشهر',
+                    '$totalDelayMinutes د',
+                    'إجمالي السجلات',
                     AppColors.error,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildMetricTile(
-                    'صافي الخصومات',
-                    '100 ج.م',
-                    '2 خصم مطبق',
+                    'إجمالي الخصومات',
+                    '${totalDeductions.toStringAsFixed(0)} ج.م',
+                    '$deductionsCount خصم مسجل',
                     AppColors.onSurface,
                   ),
                 ),
@@ -260,13 +315,10 @@ class _EmployeeAttendanceHistoryScreenState
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: _mockDays.length,
+              itemCount: _records.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final day = _mockDays[index];
-                final isLate = day['isLate'] as bool;
-                final isOff = day['isOff'] as bool;
-
+                final day = _records[index];
                 return Container(
                   padding: const EdgeInsets.all(AppDimens.paddingMd),
                   decoration: BoxDecoration(
@@ -283,35 +335,50 @@ class _EmployeeAttendanceHistoryScreenState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            day['date'] as String,
-                            style: AppTypography.labelMd.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          if (!isOff)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              '${day['checkIn']} - ${day['checkOut']}',
-                              style: AppTypography.bodySm.copyWith(
-                                color: AppColors.secondary,
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                              ),
-                            )
-                          else
-                            Text(
-                              'عطلة مجدولة',
-                              style: AppTypography.bodySm.copyWith(
-                                color: AppColors.secondary,
-                                fontSize: 11,
+                              day.date,
+                              style: AppTypography.labelMd.copyWith(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                        ],
+                            if (day.employeeName != null &&
+                                day.employeeName!.isNotEmpty &&
+                                widget.employeeName == null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                day.employeeName!,
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.secondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 2),
+                            if (!day.isOff)
+                              Text(
+                                '${day.checkIn} - ${day.checkOut}',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.secondary,
+                                  fontFamily: 'monospace',
+                                  fontSize: 11,
+                                ),
+                              )
+                            else
+                              Text(
+                                'عطلة مجدولة',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.secondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -321,9 +388,9 @@ class _EmployeeAttendanceHistoryScreenState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: isLate
+                              color: day.isLate || day.isAbsent
                                   ? AppColors.errorContainer
-                                  : isOff
+                                  : day.isOff
                                   ? AppColors.surfaceContainerHigh
                                   : const Color(0xFFEAF5EA),
                               borderRadius: BorderRadius.circular(
@@ -331,11 +398,11 @@ class _EmployeeAttendanceHistoryScreenState
                               ),
                             ),
                             child: Text(
-                              day['delay'] as String,
+                              day.statusLabel,
                               style: AppTypography.labelSm.copyWith(
-                                color: isLate
+                                color: day.isLate || day.isAbsent
                                     ? AppColors.onErrorContainer
-                                    : isOff
+                                    : day.isOff
                                     ? AppColors.secondary
                                     : const Color(0xFF2E8B2E),
                                 fontWeight: FontWeight.bold,
@@ -343,10 +410,10 @@ class _EmployeeAttendanceHistoryScreenState
                               ),
                             ),
                           ),
-                          if (isLate) ...[
+                          if (day.deductionAmount > 0) ...[
                             const SizedBox(height: 2),
                             Text(
-                              'خصم: ${day['deduction']}',
+                              'خصم: ${day.deductionAmount.toStringAsFixed(0)} ج.م',
                               style: AppTypography.labelSm.copyWith(
                                 color: AppColors.error,
                                 fontWeight: FontWeight.bold,
@@ -421,5 +488,112 @@ class _EmployeeAttendanceHistoryScreenState
         ],
       ),
     );
+  }
+}
+
+class _AttendanceHistoryEntry {
+  const _AttendanceHistoryEntry({
+    required this.date,
+    required this.employeeName,
+    required this.checkIn,
+    required this.checkOut,
+    required this.delayMinutes,
+    required this.deductionAmount,
+    required this.statusLabel,
+    required this.isLate,
+    required this.isAbsent,
+    required this.isOff,
+  });
+
+  final String date;
+  final String? employeeName;
+  final String checkIn;
+  final String checkOut;
+  final int delayMinutes;
+  final double deductionAmount;
+  final String statusLabel;
+  final bool isLate;
+  final bool isAbsent;
+  final bool isOff;
+
+  factory _AttendanceHistoryEntry.fromJson(Map value) {
+    final rawDate =
+        value['work_date'] ??
+        value['date'] ??
+        value['attendance_date'] ??
+        value['created_at'] ??
+        '';
+    final rawCheckIn =
+        value['check_in'] ??
+        value['check_in_time'] ??
+        value['checkIn'] ??
+        value['check_in_at'];
+    final rawCheckOut =
+        value['check_out'] ??
+        value['check_out_time'] ??
+        value['checkOut'] ??
+        value['check_out_at'];
+    final rawStatus = '${value['status'] ?? ''}'.toLowerCase();
+    final delayMinutes =
+        (value['delay_minutes'] as num?)?.toInt() ??
+        (value['late_minutes'] as num?)?.toInt() ??
+        (value['delayMinutes'] as num?)?.toInt() ??
+        0;
+    final deductionAmount =
+        (value['deduction_amount'] as num?)?.toDouble() ??
+        (value['deduction'] as num?)?.toDouble() ??
+        (value['deductionAmount'] as num?)?.toDouble() ??
+        0.0;
+    final rawEmployee =
+        value['employee_name'] ??
+        value['employeeName'] ??
+        value['employee_id'];
+
+    final isOff =
+        rawStatus == 'off' || rawStatus == 'day_off' || rawStatus == 'holiday';
+    final isAbsent = rawStatus == 'absent';
+    final isLate = !isOff && !isAbsent && (delayMinutes > 0 || rawStatus == 'late');
+
+    final statusLabel = isOff
+        ? 'راحة أسبوعية'
+        : isAbsent
+        ? 'غياب'
+        : isLate
+        ? (delayMinutes > 0 ? 'تأخير $delayMinutes دقيقة' : 'متأخر')
+        : 'حضور منضبط';
+
+    return _AttendanceHistoryEntry(
+      date: _formatDate('$rawDate'),
+      employeeName: rawEmployee == null ? null : '$rawEmployee',
+      checkIn: _formatTime(rawCheckIn),
+      checkOut: _formatTime(rawCheckOut),
+      delayMinutes: delayMinutes,
+      deductionAmount: deductionAmount,
+      statusLabel: statusLabel,
+      isLate: isLate,
+      isAbsent: isAbsent,
+      isOff: isOff,
+    );
+  }
+
+  static String _formatDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '-';
+    final tIdx = trimmed.indexOf('T');
+    return tIdx > 0 ? trimmed.substring(0, tIdx) : trimmed;
+  }
+
+  static String _formatTime(dynamic raw) {
+    if (raw == null) return '-';
+    final trimmed = '$raw'.trim();
+    if (trimmed.isEmpty || trimmed == 'null') return '-';
+    final parsed = DateTime.tryParse(trimmed);
+    if (parsed != null) {
+      final local = parsed.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      return '$hh:$mm';
+    }
+    return trimmed;
   }
 }
