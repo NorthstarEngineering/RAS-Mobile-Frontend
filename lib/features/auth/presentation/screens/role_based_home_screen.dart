@@ -240,9 +240,10 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
           icon: const Icon(Symbols.notifications, color: AppColors.secondary),
           onPressed: () {},
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Container(
+        IconButton(
+          tooltip: 'الملف الشخصي والحساب',
+          onPressed: () => context.push('/profile'),
+          icon: Container(
             width: 32,
             height: 32,
             decoration: const BoxDecoration(
@@ -359,37 +360,45 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
 
   Widget _buildNavItem(int index, IconData icon, String label) {
     final isSelected = _currentNavIndex == index;
-    return GestureDetector(
-      onTap: () {
-        setState(() => _currentNavIndex = index);
-        if (index == 1) {
-          context.push('/branches');
-        } else if (index == 2) {
-          context.push('/employees');
-        } else if (index == 3) {
-          context.push('/operations');
-        } else if (index == 4) {
-          context.push('/profile');
-        }
-      },
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 22,
-            color: isSelected ? AppColors.primary : AppColors.secondary,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: AppTypography.labelSm.copyWith(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppColors.primary : AppColors.secondary,
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppDimens.radiusLg),
+          onTap: () {
+            setState(() => _currentNavIndex = index);
+            if (index == 1) {
+              context.push('/branches');
+            } else if (index == 2) {
+              context.push('/employees');
+            } else if (index == 3) {
+              context.push('/operations');
+            } else if (index == 4) {
+              context.push('/profile');
+            }
+          },
+          child: SizedBox.expand(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
+                  color: isSelected ? AppColors.primary : AppColors.secondary,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: AppTypography.labelSm.copyWith(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? AppColors.primary : AppColors.secondary,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -915,10 +924,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
         ],
 
         const SizedBox(height: AppSpacing.xl),
-        const RmsSectionHeader(
-          icon: Symbols.bolt,
-          title: 'الوصول السريع',
-        ),
+        const RmsSectionHeader(icon: Symbols.bolt, title: 'الوصول السريع'),
         const SizedBox(height: AppSpacing.md),
         _buildQuickNavigationGrid(context),
       ],
@@ -1061,11 +1067,7 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
                       color: item.accentColor.withValues(alpha: 0.12),
                       borderRadius: AppRadius.lgAll,
                     ),
-                    child: Icon(
-                      item.icon,
-                      size: 19,
-                      color: item.accentColor,
-                    ),
+                    child: Icon(item.icon, size: 19, color: item.accentColor),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -1084,7 +1086,8 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.headlineLg.copyWith(
-                  fontSize: result.status == _MetricStatus.ready ||
+                  fontSize:
+                      result.status == _MetricStatus.ready ||
                           result.status == _MetricStatus.empty
                       ? 24
                       : 18,
@@ -1233,7 +1236,12 @@ class _RoleBasedHomeScreenState extends State<RoleBasedHomeScreen> {
   }
 
   _KpiResult _parseBranches(dynamic data) {
-    final list = _extractList(data, const ['branches', 'data', 'items', 'results']);
+    final list = _extractList(data, const [
+      'branches',
+      'data',
+      'items',
+      'results',
+    ]);
     if (list != null) {
       final total = list.length;
       if (total == 0) {

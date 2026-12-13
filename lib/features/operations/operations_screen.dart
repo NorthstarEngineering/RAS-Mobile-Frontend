@@ -166,7 +166,8 @@ class OperationsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const supplyUrl = String.fromEnvironment(
       'RAS_SUPPLY_API_BASE_URL',
-      defaultValue: 'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
+      defaultValue:
+          'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
     );
     final meta = _moduleMeta(module);
     final (title, url) = switch (module) {
@@ -302,7 +303,8 @@ class OperationsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        meta?.subtitle ?? 'اختر العملية المطلوبة للتنفيذ أو العرض',
+                        meta?.subtitle ??
+                            'اختر العملية المطلوبة للتنفيذ أو العرض',
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.secondary,
                         ),
@@ -354,10 +356,14 @@ class OperationsScreen extends StatelessWidget {
 
   IconData _operationIcon(Operation operation) {
     final title = operation.title;
-    if (title.contains('فتح') || title.contains('إضافة') || title.contains('جديد')) {
+    if (title.contains('فتح') ||
+        title.contains('إضافة') ||
+        title.contains('جديد')) {
       return Icons.add_circle_outline_rounded;
     }
-    if (title.contains('إغلاق') || title.contains('رفض') || title.contains('إلغاء')) {
+    if (title.contains('إغلاق') ||
+        title.contains('رفض') ||
+        title.contains('إلغاء')) {
       return Icons.cancel_outlined;
     }
     if (title.contains('موافقة') || title.contains('استلام')) {
@@ -372,7 +378,9 @@ class OperationsScreen extends StatelessWidget {
     if (title.contains('صرف')) {
       return Icons.remove_circle_outline_rounded;
     }
-    if (title.contains('تقرير') || title.contains('ملخص') || title.contains('إحصائيات')) {
+    if (title.contains('تقرير') ||
+        title.contains('ملخص') ||
+        title.contains('إحصائيات')) {
       return Icons.bar_chart_rounded;
     }
     if (title.contains('سجل')) {
@@ -421,9 +429,7 @@ class _ActionCard extends StatelessWidget {
         color: AppColors.surfaceContainerLowest,
         borderRadius: AppRadius.xlAll,
         boxShadow: AppShadows.sm,
-        border: Border.all(
-          color: AppColors.surfaceContainerHigh,
-        ),
+        border: Border.all(color: AppColors.surfaceContainerHigh),
       ),
       child: Material(
         color: Colors.transparent,
@@ -559,7 +565,9 @@ class _StatusCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 subtitle,
-                style: AppTypography.bodySm.copyWith(color: AppColors.secondary),
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.secondary,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -779,7 +787,13 @@ class _OperationFormState extends State<OperationForm> {
       return payload.whereType<Map<dynamic, dynamic>>().toList();
     }
     if (payload is Map) {
-      for (final key in [...preferredKeys, 'data', 'items', 'results', 'rows']) {
+      for (final key in [
+        ...preferredKeys,
+        'data',
+        'items',
+        'results',
+        'rows',
+      ]) {
         final candidate = payload[key];
         if (candidate is List) {
           return candidate.whereType<Map<dynamic, dynamic>>().toList();
@@ -797,11 +811,7 @@ class _OperationFormState extends State<OperationForm> {
     _ => 'الكل',
   };
 
-  Widget _lookupInput(
-    OperationField field,
-    _LookupSpec spec,
-    bool enabled,
-  ) {
+  Widget _lookupInput(OperationField field, _LookupSpec spec, bool enabled) {
     final cleanLabel = _cleanFieldLabel(field);
     return FutureBuilder<List<_DropdownOption>>(
       future: _ensureLookup(spec),
@@ -912,10 +922,13 @@ class _OperationFormState extends State<OperationForm> {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
-                  onPressed:
-                      enabled ? () => _reloadLookup(primaryLookup.$3) : null,
+                  onPressed: enabled
+                      ? () => _reloadLookup(primaryLookup.$3)
+                      : null,
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text('إعادة تحميل ${_cleanFieldLabel(primaryLookup.$2)}'),
+                  label: Text(
+                    'إعادة تحميل ${_cleanFieldLabel(primaryLookup.$2)}',
+                  ),
                 ),
               ),
             ],
@@ -1031,8 +1044,9 @@ class _OperationFormState extends State<OperationForm> {
                           row: rows[rowIndex],
                           colIndex: colIndex,
                           enabled: enabled,
-                          preloadedOptions:
-                              colIndex == primaryLookup.$1 ? options : null,
+                          preloadedOptions: colIndex == primaryLookup.$1
+                              ? options
+                              : null,
                         ),
                       ],
                     ],
@@ -1269,7 +1283,9 @@ class _OperationFormState extends State<OperationForm> {
   Widget _input(OperationField field, bool enabled) {
     if (field.key == 'unit') {
       final current = (_values[field.key] ?? '').trim();
-      final value = _unitDefaults.any((o) => o.value == current) ? current : null;
+      final value = _unitDefaults.any((o) => o.value == current)
+          ? current
+          : null;
       return DropdownButtonFormField<String>(
         initialValue: value,
         isExpanded: true,
@@ -1279,7 +1295,12 @@ class _OperationFormState extends State<OperationForm> {
           border: const OutlineInputBorder(),
         ),
         items: _unitDefaults
-            .map((o) => DropdownMenuItem<String>(value: o.value, child: Text(o.label)))
+            .map(
+              (o) => DropdownMenuItem<String>(
+                value: o.value,
+                child: Text(o.label),
+              ),
+            )
             .toList(),
         onChanged: enabled
             ? (selected) {
@@ -1355,11 +1376,45 @@ String _label(String key) =>
       'status': 'الحالة',
       'items': 'البنود',
       'branch_id': 'الفرع',
+      'branch_name': 'الفرع',
+      'employee_id': 'الموظف',
+      'employee_name': 'الموظف',
+      'manager_id': 'المدير',
+      'good_name': 'الخامة',
       'shift_id': 'الوردية',
+      'sale_id': 'البيع',
+      'request_id': 'الطلب',
+      'transfer_id': 'التحويل',
+      'menu_item_id': 'صنف القائمة',
+      'created_at': 'تاريخ الإنشاء',
+      'updated_at': 'آخر تحديث',
+      'opened_at': 'وقت الفتح',
+      'closed_at': 'وقت الإغلاق',
+      'work_date': 'تاريخ العمل',
+      'check_in_at': 'وقت الحضور',
+      'check_out_at': 'وقت الانصراف',
       'good_id': 'الخامة',
       'quantity': 'الكمية',
+      'requested_qty': 'الكمية المطلوبة',
+      'approved_qty': 'الكمية المعتمدة',
+      'received_qty': 'الكمية المستلمة',
+      'unit': 'وحدة القياس',
+      'unit_price': 'سعر الوحدة',
+      'total_price': 'الإجمالي',
+      'selling_price': 'سعر البيع',
+      'cost_amount': 'التكلفة',
       'amount': 'المبلغ',
       'reason': 'السبب',
+      'notes': 'ملاحظات',
+      'priority': 'الأولوية',
+      'type': 'النوع',
+      'action': 'الإجراء',
+      'is_active': 'الحالة',
+      'active': 'الحالة',
+      'reference_no': 'رقم المرجع',
+      'source': 'المصدر',
+      'payment_type': 'نظام الأجر',
+      'payment_amount': 'قيمة الأجر',
       'channel': 'القناة',
       'gross_sales': 'إجمالي البيع',
       'net_sales': 'صافي البيع',
@@ -1367,7 +1422,6 @@ String _label(String key) =>
       'total_orders': 'عدد الطلبات',
       'source_branch_name': 'الفرع المرسل',
       'dest_branch_name': 'الفرع المستلم',
-      'good_name': 'الخامة',
       'requested_quantity': 'الكمية المطلوبة',
       'approved_quantity': 'الكمية المعتمدة',
       'received_quantity': 'الكمية المستلمة',
@@ -1387,8 +1441,14 @@ String _label(String key) =>
       'IN': 'إضافة',
       'OUT': 'صرف',
       'ADJUSTMENT': 'تسوية',
+      'ACTIVE': 'نشط',
+      'INACTIVE': 'غير نشط',
+      'CANCELLED': 'ملغى',
+      'MANUAL': 'يدوي',
+      'FINGERPRINT': 'بصمة',
+      'PARTIALLY_RECEIVED': 'مستلم جزئياً',
     }[key] ??
-    key;
+    key.replaceAll('_', ' ');
 
 class _Result extends StatelessWidget {
   const _Result({required this.data});
@@ -1415,37 +1475,237 @@ class _Result extends StatelessWidget {
                   )
                   .toList(),
             ),
-    final Map row => Column(
+    final Map row => _ResultRecord(row: row),
+    final value => Text(value.toString(), style: AppTypography.bodySm),
+  };
+}
+
+class _ResultRecord extends StatelessWidget {
+  const _ResultRecord({required this.row});
+  final Map row;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = row.entries
+        .where((entry) => entry.value != null)
+        .toList(growable: false);
+    MapEntry? titleEntry;
+    MapEntry? statusEntry;
+    for (final entry in entries) {
+      if (titleEntry == null &&
+          const {
+            'name',
+            'branch_name',
+            'employee_name',
+            'good_name',
+            'item_name',
+            'code',
+          }.contains(entry.key.toString())) {
+        titleEntry = entry;
+      }
+      if (statusEntry == null &&
+          const {
+            'status',
+            'is_active',
+            'active',
+          }.contains(entry.key.toString())) {
+        statusEntry = entry;
+      }
+    }
+    final bodyEntries = entries
+        .where((entry) => entry != titleEntry && entry != statusEntry)
+        .toList(growable: false);
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final entry in row.entries)
-          if (entry.value != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: entry.value is Map || entry.value is List
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _label(entry.key.toString()),
-                          style: AppTypography.labelMd.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        _Result(data: entry.value),
-                      ],
-                    )
-                  : SelectableText(
-                      '${_label(entry.key.toString())}: ${_label(entry.value.toString())}',
-                      style: AppTypography.bodySm,
+        if (titleEntry != null || statusEntry != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Row(
+              children: [
+                if (titleEntry != null) ...[
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(AppDimens.radiusMd),
                     ),
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      _resultValue(titleEntry.key.toString(), titleEntry.value),
+                      style: AppTypography.labelMd.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+                if (statusEntry != null) ...[
+                  if (titleEntry != null) const SizedBox(width: AppSpacing.xs),
+                  _ResultStatus(
+                    value: statusEntry.value,
+                    label: _label(
+                      _resultValue(
+                        statusEntry.key.toString(),
+                        statusEntry.value,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 520 ? 2 : 1;
+            final tileWidth = columns == 2
+                ? (constraints.maxWidth - AppSpacing.sm) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final entry in bodyEntries)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _ResultField(
+                      label: _label(entry.key.toString()),
+                      value: entry.value,
+                      fieldKey: entry.key.toString(),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
-    ),
-    final value => SelectableText(
-      value.toString(),
-      style: AppTypography.bodySm,
-    ),
-  };
+    );
+  }
+}
+
+class _ResultField extends StatelessWidget {
+  const _ResultField({
+    required this.label,
+    required this.value,
+    required this.fieldKey,
+  });
+
+  final String label;
+  final Object? value;
+  final String fieldKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final nested = value is Map || value is List;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+        border: Border.all(color: AppColors.surfaceContainer),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTypography.labelSm.copyWith(color: AppColors.secondary),
+          ),
+          const SizedBox(height: 2),
+          if (nested)
+            _Result(data: value)
+          else
+            SelectableText(
+              _resultValue(fieldKey, value),
+              style: AppTypography.bodySm.copyWith(
+                color: AppColors.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultStatus extends StatelessWidget {
+  const _ResultStatus({required this.value, required this.label});
+
+  final Object? value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = '${value ?? ''}'.toUpperCase();
+    final positive = const {
+      'ACTIVE',
+      'TRUE',
+      'APPROVED',
+      'CLOSED',
+      'RECEIVED',
+    }.contains(normalized);
+    final negative = const {
+      'FALSE',
+      'INACTIVE',
+      'REJECTED',
+      'CANCELLED',
+    }.contains(normalized);
+    final color = positive
+        ? AppColors.success
+        : negative
+        ? AppColors.error
+        : AppColors.tertiary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.labelSm.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+String _resultValue(String key, Object? value) {
+  if (value == null) return '—';
+  if (value is bool) return value ? 'نعم' : 'لا';
+  final raw = value.toString();
+  final parsedDate = DateTime.tryParse(raw);
+  if (parsedDate != null && raw.contains('T')) {
+    final local = parsedDate.toLocal();
+    final date =
+        '${local.day.toString().padLeft(2, '0')}/'
+        '${local.month.toString().padLeft(2, '0')}/${local.year}';
+    if (raw.length > 10) {
+      return '$date ${local.hour.toString().padLeft(2, '0')}:'
+          '${local.minute.toString().padLeft(2, '0')}';
+    }
+    return date;
+  }
+  if (key == 'id' || key.endsWith('_id')) {
+    return raw.length > 16
+        ? '${raw.substring(0, 8)}…${raw.substring(raw.length - 4)}'
+        : raw;
+  }
+  return _label(raw);
 }
