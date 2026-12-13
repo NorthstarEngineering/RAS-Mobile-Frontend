@@ -48,10 +48,19 @@ class _SplashScreenState extends State<SplashScreen> {
         Future<void>.delayed(const Duration(milliseconds: 600), () async {
           if (mounted) {
             final session = await sl<AuthRepository>().getCurrentSession();
+            final auth = sl<AuthBloc>();
             if (session != null) {
-              sl<AuthBloc>().add(SessionRestored(session));
+              auth.add(SessionRestored(session));
             }
-            if (mounted) context.go(session == null ? '/login' : '/home');
+            if (mounted) {
+              context.go(
+                session != null
+                    ? '/home'
+                    : auth.state.sessionExpired
+                    ? '/auth/session-expired'
+                    : '/login',
+              );
+            }
           }
         });
       }
@@ -71,10 +80,19 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _restoreAndNavigate() async {
     final session = await sl<AuthRepository>().getCurrentSession();
+    final auth = sl<AuthBloc>();
     if (session != null) {
-      sl<AuthBloc>().add(SessionRestored(session));
+      auth.add(SessionRestored(session));
     }
-    if (mounted) context.go(session == null ? '/login' : '/home');
+    if (mounted) {
+      context.go(
+        session != null
+            ? '/home'
+            : auth.state.sessionExpired
+            ? '/auth/session-expired'
+            : '/login',
+      );
+    }
   }
 
   @override

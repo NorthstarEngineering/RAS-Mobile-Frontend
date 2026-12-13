@@ -25,6 +25,10 @@ class _SessionExpiredScreenState extends State<SessionExpiredScreen> {
       );
       auth.add(const LogoutRequested());
       await signedOut;
+    } else if (auth.state.sessionExpired) {
+      final cleared = auth.stream.firstWhere((state) => !state.sessionExpired);
+      auth.add(const ClearSessionExpired());
+      await cleared;
     }
     if (mounted) context.go('/login');
   }
@@ -38,7 +42,12 @@ class _SessionExpiredScreenState extends State<SessionExpiredScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('سجّل دخولك مرة تانية عشان تكمّل.'),
+            const Icon(Icons.lock_clock_outlined, size: 52),
+            const SizedBox(height: 12),
+            const Text(
+              'انتهت صلاحية جلسة الدخول. سجّل دخولك مرة أخرى للمتابعة.',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _signingOut ? null : _returnToLogin,

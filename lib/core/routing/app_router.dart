@@ -9,6 +9,7 @@ import '../../features/menu/presentation/screens/create_menu_request_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'dart:async';
 
 import '../di/service_locator.dart';
 import '../widgets/widgets.dart';
@@ -47,14 +48,20 @@ import '../../features/overtime/presentation/screens/create_overtime_screen.dart
 import '../../features/overtime/presentation/screens/overtime_list_screen.dart';
 import '../../features/overtime/presentation/screens/overtime_review_screen.dart';
 
+final _authRouterRefresh = _AuthRouterRefresh(sl<AuthBloc>().stream);
+
 final appRouter = GoRouter(
   initialLocation: '/splash',
+  refreshListenable: _authRouterRefresh,
   redirect: (context, state) {
     final path = state.uri.path;
     final isPublic =
         path == '/splash' || path == '/login' || path.startsWith('/auth/');
     final auth = sl<AuthBloc>().state;
     final isAuthenticated = auth.isAuthenticated;
+    if (auth.sessionExpired && path != '/auth/session-expired') {
+      return '/auth/session-expired';
+    }
     if (isAuthenticated &&
         auth.session?.mustChangePassword == true &&
         path != '/auth/change-password' &&
@@ -444,3 +451,17 @@ final appRouter = GoRouter(
     ),
   ],
 );
+
+class _AuthRouterRefresh extends ChangeNotifier {
+  _AuthRouterRefresh(Stream<dynamic> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}

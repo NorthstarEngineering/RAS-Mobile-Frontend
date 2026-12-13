@@ -22,6 +22,7 @@ class ApiAuthRepository implements AuthRepository {
   final SharedPreferences? _preferences;
   final String baseUrl;
   UserSession? _currentSession;
+  void Function()? onSessionExpired;
 
   @override
   Future<UserSession> login({
@@ -83,6 +84,16 @@ class ApiAuthRepository implements AuthRepository {
     };
     if (values.isEmpty) return null;
     _currentSession = UserSession.fromStorage(values);
+    // Validate persisted credentials when the app is reopened. The server
+    // rotates the refresh token and renews its rolling 30-day lifetime.
+    if (_currentSession!.refreshToken.isNotEmpty) {
+      try {
+        await _refreshSession();
+      } catch (_) {
+        // A temporary network failure should not erase a still-valid session.
+        // An invalid/expired refresh token clears it and emits the expiry event.
+      }
+    }
     return _currentSession;
   }
 
@@ -155,20 +166,24 @@ class ApiAuthRepository implements AuthRepository {
   Future<void> _refreshSession() async {
     final session = await getCurrentSession();
     if (session == null || session.refreshToken.isEmpty) {
-      await _clearSession();
+      await _clearSession(expired: true);
       throw const FormatException(
         'Ø§Ù†ØªÙ‡Øª Ø§Ù„Ø¬Ù„Ø³Ø©ØŒ ÙŠØ±Ø¬Ù‰ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ù…Ø¬Ø¯Ø¯Ø§Ù‹',
       );
     }
 
-    final response = await _client.post(
-      Uri.parse('$baseUrl/api/v1/auth/refresh'),
-      headers: {'content-type': 'application/json'},
-      body: jsonEncode({'refresh_token': session.refreshToken}),
-    );
+    final response = await _client
+        .post(
+          Uri.parse('$baseUrl/api/v1/auth/refresh'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'refresh_token': session.refreshToken}),
+        )
+        .timeout(const Duration(seconds: 20));
     final data = _decode(response);
     if (response.statusCode != 200) {
-      await _clearSession();
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await _clearSession(expired: true);
+      }
       throw FormatException(
         _message(
           data,
@@ -177,11 +192,17 @@ class ApiAuthRepository implements AuthRepository {
       );
     }
     final refreshed = _sessionFrom(data);
+    if (refreshed.token.isEmpty || refreshed.refreshToken.isEmpty) {
+      await _clearSession(expired: true);
+      throw const FormatException(
+        'انتهت صلاحية جلسة الدخول. سجّل دخولك مرة أخرى للمتابعة.',
+      );
+    }
     _currentSession = refreshed;
     await _saveSession(refreshed);
   }
 
-  Future<void> _clearSession() async {
+  Future<void> _clearSession({bool expired = false}) async {
     _currentSession = null;
     final preferences = _preferences;
     if (preferences != null) {
@@ -191,6 +212,7 @@ class ApiAuthRepository implements AuthRepository {
         await preferences.remove(key);
       }
     }
+    if (expired) onSessionExpired?.call();
   }
 
   @override

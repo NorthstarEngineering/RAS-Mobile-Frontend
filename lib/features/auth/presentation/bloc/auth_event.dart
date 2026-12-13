@@ -34,3 +34,11 @@ class SessionRestored extends AuthEvent {
   @override
   List<Object?> get props => [session];
 }
+
+class SessionExpired extends AuthEvent {
+  const SessionExpired();
+}
+
+class ClearSessionExpired extends AuthEvent {
+  const ClearSessionExpired();
+}

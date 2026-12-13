@@ -15,6 +15,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         AuthState(status: AuthStatus.authenticated, session: event.session),
       ),
     );
+    on<SessionExpired>(
+      (event, emit) => emit(
+        const AuthState(
+          status: AuthStatus.unauthenticated,
+          errorMessage:
+              'انتهت صلاحية جلسة الدخول. سجّل دخولك مرة أخرى للمتابعة.',
+          sessionExpired: true,
+        ),
+      ),
+    );
+    on<ClearSessionExpired>(
+      (event, emit) =>
+          emit(const AuthState(status: AuthStatus.unauthenticated)),
+    );
   }
 
   final LoginUseCase _loginUseCase;
@@ -71,9 +85,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     }
-
   }
-
 
   void _onClearAuthError(ClearAuthError event, Emitter<AuthState> emit) {
     emit(state.copyWith(errorMessage: null));

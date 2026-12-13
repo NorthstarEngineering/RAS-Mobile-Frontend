@@ -7,6 +7,7 @@ import '../../features/auth/data/repositories/api_auth_repository.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/domain/usecases/login_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/branches/data/repositories/api_branch_repository.dart';
 import '../../features/branches/domain/repositories/branch_repository.dart';
 import '../../features/attendance/data/repositories/api_attendance_repository.dart';
@@ -47,13 +48,11 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<MenuRepository>(() {
     const configuredUrl = String.fromEnvironment(
       'RAS_MENU_API_BASE_URL',
-      defaultValue: 'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
+      defaultValue:
+          'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
     );
     return ApiMenuRepository(
-      AuthenticatedApi(
-        sl<AuthenticatedApi>().auth,
-        baseUrl: configuredUrl,
-      ),
+      AuthenticatedApi(sl<AuthenticatedApi>().auth, baseUrl: configuredUrl),
     );
   });
   const costUrl = String.fromEnvironment(
@@ -72,4 +71,11 @@ Future<void> initServiceLocator() async {
 
   // BLoCs
   sl.registerLazySingleton(() => AuthBloc(loginUseCase: sl()));
+
+  final authRepository = sl<AuthRepository>();
+  final authBloc = sl<AuthBloc>();
+  if (authRepository is ApiAuthRepository) {
+    authRepository.onSessionExpired = () =>
+        authBloc.add(const SessionExpired());
+  }
 }
