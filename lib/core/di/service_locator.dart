@@ -47,7 +47,7 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<MenuRepository>(() {
     const configuredUrl = String.fromEnvironment(
       'RAS_MENU_API_BASE_URL',
-      defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+      defaultValue: 'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
     );
     return ApiMenuRepository(
       AuthenticatedApi(
@@ -58,7 +58,7 @@ Future<void> initServiceLocator() async {
   });
   const costUrl = String.fromEnvironment(
     'RAS_COST_API_BASE_URL',
-    defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+    defaultValue: 'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
   );
   sl.registerLazySingleton(
     () => ApiItemCostRepository(
