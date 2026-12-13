@@ -4,6 +4,8 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../branches/domain/entities/branch.dart';
+import '../../../branches/domain/repositories/branch_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 class CeoAccountManagementScreen extends StatefulWidget {
@@ -31,11 +33,40 @@ class _CeoAccountManagementScreenState
 
   List<Map<String, dynamic>> _accounts = [];
   bool _isLoadingAccounts = true;
+  List<Branch> _branches = [];
+  bool _isLoadingBranches = true;
+  String? _branchLoadError;
 
   @override
   void initState() {
     super.initState();
     _loadAccounts();
+    _loadBranches();
+  }
+
+  Future<void> _loadBranches() async {
+    setState(() {
+      _isLoadingBranches = true;
+      _branchLoadError = null;
+    });
+    try {
+      final branches = await sl<BranchRepository>().getBranches();
+      if (!mounted) return;
+      setState(() {
+        _branches = branches
+            .where(
+              (branch) => branch.isActive && branch.type == BranchType.dining,
+            )
+            .toList();
+        if (!_branches.any((branch) => branch.id == _selectedBranch)) {
+          _selectedBranch = '';
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _branchLoadError = '$error');
+    } finally {
+      if (mounted) setState(() => _isLoadingBranches = false);
+    }
   }
 
   Future<void> _loadAccounts() async {
@@ -453,28 +484,67 @@ class _CeoAccountManagementScreenState
                   child: Text('مدير الإمداد والتشغيل (Supply Manager)'),
                 ),
               ],
-              onChanged: (val) =>
-                  setState(() => _selectedRole = val ?? _selectedRole),
+              onChanged: (val) => setState(() {
+                _selectedRole = val ?? _selectedRole;
+                if (_selectedRole == 'SUPPLY_MANAGER') _selectedBranch = '';
+              }),
             ),
             const SizedBox(height: AppDimens.paddingMd),
 
-            // Branch dropdown
+            // Branch managers must be assigned to an active restaurant branch.
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _selectedBranch,
-              decoration: const InputDecoration(
-                labelText: 'الفرع المخصص *',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.storefront_outlined),
+              decoration: InputDecoration(
+                labelText: _selectedRole == 'BRANCH_MANAGER'
+                    ? 'الفرع المخصص *'
+                    : 'الفرع المخصص',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.storefront_outlined),
+                helperText: _branchLoadError != null
+                    ? 'تعذر تحميل الفروع. اضغط لإعادة المحاولة.'
+                    : _branches.isEmpty && !_isLoadingBranches
+                    ? 'لا توجد فروع مطاعم نشطة. أنشئ فرعاً أولاً.'
+                    : null,
+                errorText: _branchLoadError,
+                suffixIcon: _isLoadingBranches
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: 'إعادة تحميل الفروع',
+                        onPressed: _loadBranches,
+                        icon: const Icon(Icons.refresh),
+                      ),
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: '',
-                  child: Text('بدون فرع - يمكن التعيين من النظام'),
+                  child: Text(
+                    _selectedRole == 'BRANCH_MANAGER'
+                        ? 'اختر فرعاً'
+                        : 'بدون فرع — مدير الإمداد',
+                  ),
+                ),
+                ..._branches.map(
+                  (branch) => DropdownMenuItem(
+                    value: branch.id,
+                    child: Text(branch.name, overflow: TextOverflow.ellipsis),
+                  ),
                 ),
               ],
-              onChanged: (val) =>
-                  setState(() => _selectedBranch = val ?? _selectedBranch),
+              validator: (value) =>
+                  _selectedRole == 'BRANCH_MANAGER' &&
+                      (value == null || value.isEmpty)
+                  ? 'اختر فرعاً لمدير الفرع'
+                  : null,
+              onChanged: _isLoadingBranches || _branchLoadError != null
+                  ? null
+                  : (value) => setState(() => _selectedBranch = value ?? ''),
             ),
             const SizedBox(height: AppDimens.paddingMd),
 
