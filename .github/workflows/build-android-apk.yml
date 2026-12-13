@@ -3,7 +3,7 @@ name: Build Android APK (urgent)
 on:
   push:
     branches:
-      - codex/urgent-android-apk
+      - codex/urgent-android-apk`r`n      - codex/apk-agp-fix
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,8 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable`r`n          flutter-version: '3.38.5'
+          channel: stable
+          flutter-version: '3.38.5'
           cache: true
 
       - name: Install Flutter dependencies
