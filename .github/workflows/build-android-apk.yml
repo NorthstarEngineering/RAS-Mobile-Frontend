@@ -31,7 +31,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: stable`r`n          flutter-version: '3.38.5'
           cache: true
 
       - name: Install Flutter dependencies
