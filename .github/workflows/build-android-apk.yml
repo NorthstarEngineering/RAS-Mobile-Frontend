@@ -3,7 +3,8 @@ name: Build Android APK (urgent)
 on:
   push:
     branches:
-      - codex/urgent-android-apk`r`n      - codex/apk-agp-fix
+      - codex/urgent-android-apk
+      - codex/apk-agp-fix
   workflow_dispatch:
 
 permissions:
