@@ -166,7 +166,7 @@ class OperationsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const supplyUrl = String.fromEnvironment(
       'RAS_SUPPLY_API_BASE_URL',
-      defaultValue: 'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+      defaultValue: 'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
     );
     final meta = _moduleMeta(module);
     final (title, url) = switch (module) {
@@ -175,7 +175,7 @@ class OperationsScreen extends StatelessWidget {
         const String.fromEnvironment(
           'RAS_SALES_API_BASE_URL',
           defaultValue:
-              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+              'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
         ),
       ),
       'inventory' => ('دليل الخامات', supplyUrl),
@@ -184,7 +184,7 @@ class OperationsScreen extends StatelessWidget {
         const String.fromEnvironment(
           'RAS_STOCK_API_BASE_URL',
           defaultValue:
-              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+              'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
         ),
       ),
       'reports' => (
@@ -192,7 +192,7 @@ class OperationsScreen extends StatelessWidget {
         const String.fromEnvironment(
           'RAS_REPORTS_API_BASE_URL',
           defaultValue:
-              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+              'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
         ),
       ),
       'supply' => ('طلبات التوريد', supplyUrl),
@@ -201,7 +201,7 @@ class OperationsScreen extends StatelessWidget {
         const String.fromEnvironment(
           'RAS_TRANSFER_API_BASE_URL',
           defaultValue:
-              'https://rpmix36gd2.execute-api.eu-west-3.amazonaws.com/dev',
+              'https://5t71dbb1rg.execute-api.eu-west-3.amazonaws.com/dev',
         ),
       ),
       _ => ('عمليات الفروع', ''),
