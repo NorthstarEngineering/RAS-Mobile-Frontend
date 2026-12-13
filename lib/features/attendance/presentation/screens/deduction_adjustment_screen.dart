@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../data/repositories/api_attendance_repository.dart';
 import '../../domain/entities/attendance_record.dart';
 
 class DeductionAdjustmentScreen extends StatefulWidget {
@@ -21,8 +23,8 @@ class DeductionAdjustmentScreen extends StatefulWidget {
 class _DeductionAdjustmentScreenState extends State<DeductionAdjustmentScreen> {
   late final TextEditingController _amountController;
   final _reasonController = TextEditingController();
-  bool _isLoading = false;
   String _presetReason = 'traffic'; // traffic, medical, official
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -52,20 +54,49 @@ class _DeductionAdjustmentScreenState extends State<DeductionAdjustmentScreen> {
     });
   }
 
-  void _onSave() async {
-    setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+  String get _presetReasonLabel => switch (_presetReason) {
+    'medical' => 'ظرف طبي طارئ',
+    'official' => 'تكليف إداري خارجي',
+    _ => 'عطل مواصلات عامة',
+  };
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم اعتماد تعديل الخصم الإداري وتحديث كشف الراتب.'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    context.pop();
+  Future<void> _onSave() async {
+    final amount = double.tryParse(_amountController.text.trim());
+    if (amount == null || amount < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل قيمة خصم صالحة')),
+      );
+      return;
+    }
+
+    final notes = _reasonController.text.trim();
+    final reason = notes.isEmpty
+        ? _presetReasonLabel
+        : '$_presetReasonLabel - $notes';
+    final isCanceled = amount == 0;
+
+    setState(() => _isLoading = true);
+    try {
+      await sl<ApiAttendanceRepository>().adjustDeduction(
+        deductionId: widget.record.id,
+        newAmount: isCanceled ? null : amount,
+        cancel: isCanceled,
+        reason: reason,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم اعتماد تعديل الخصم الإداري بنجاح')),
+      );
+      context.pop(true);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر اعتماد تعديل الخصم: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
