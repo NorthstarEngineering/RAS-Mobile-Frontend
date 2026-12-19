@@ -1,4 +1,5 @@
 import '../../features/operations/operations_screen.dart';
+import '../../features/ai_analytics/presentation/screens/ai_analytics_screen.dart';
 import '../../features/menu/presentation/screens/master_menu_screen.dart';
 import '../../features/menu/presentation/screens/menu_categories_screen.dart';
 import '../../features/menu/presentation/screens/create_edit_menu_item_screen.dart';
@@ -74,6 +75,12 @@ final appRouter = GoRouter(
       path: '/operations',
       builder: (context, state) =>
           const MobileViewport(child: OperationsHome()),
+    ),
+    GoRoute(
+      path: '/ai-analytics',
+      name: 'ai-analytics',
+      builder: (context, state) =>
+          const MobileViewport(child: AiAnalyticsScreen()),
     ),
     GoRoute(
       path: '/operations/:module',

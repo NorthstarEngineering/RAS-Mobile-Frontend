@@ -71,6 +71,13 @@ const _modules = <_ModuleMeta>[
     icon: Icons.swap_horiz_rounded,
     color: Color(0xFF006874),
   ),
+  _ModuleMeta(
+    route: 'ai-analytics',
+    title: 'التحليلات الذكية (تجريبي)',
+    subtitle: 'توقعات المبيعات والطلب والهدر ومؤشرات الدوام وتقييم النماذج',
+    icon: Icons.auto_graph_rounded,
+    color: Color(0xFF1565C0),
+  ),
 ];
 
 _ModuleMeta? _moduleMeta(String route) {
@@ -150,7 +157,11 @@ class OperationsHome extends StatelessWidget {
             accentColor: item.color,
             title: item.title,
             subtitle: item.subtitle,
-            onTap: () => context.push('/operations/${item.route}'),
+            onTap: () => context.push(
+              item.route == 'ai-analytics'
+                  ? '/ai-analytics'
+                  : '/operations/${item.route}',
+            ),
           );
         },
       ),

@@ -17,6 +17,8 @@ import '../../features/menu/data/repositories/api_menu_repository.dart';
 import '../../features/menu/domain/repositories/menu_repository.dart';
 import '../../features/pricing/data/repositories/mock_pricing_repository.dart';
 import '../../features/pricing/domain/repositories/pricing_repository.dart';
+import '../../features/ai_analytics/data/repositories/api_ai_analytics_repository.dart';
+import '../../features/ai_analytics/domain/repositories/ai_analytics_repository.dart';
 
 final sl = GetIt.instance;
 final getIt = sl;
@@ -66,6 +68,9 @@ Future<void> initServiceLocator() async {
     ),
   );
   sl.registerLazySingleton<PricingRepository>(() => MockPricingRepository());
+  sl.registerLazySingleton<AiAnalyticsRepository>(
+    () => ApiAiAnalyticsRepository(sl<AuthenticatedApi>()),
+  );
 
   // UseCases
   sl.registerLazySingleton(() => LoginUseCase(sl()));
