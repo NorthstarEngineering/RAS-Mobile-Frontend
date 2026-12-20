@@ -1,8 +1,10 @@
-name: Build Android APK (urgent)
+name: Build Android APK (release)
 
 on:
   push:
     branches:
+      - main
+      - codex/ras-ai-release
       - codex/urgent-android-apk
       - codex/apk-agp-fix
   workflow_dispatch:
@@ -11,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: urgent-android-apk-${{ github.ref }}
+  group: android-release-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,6 +41,12 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Run Flutter static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Run Flutter tests
+        run: flutter test
+
       - name: Build release APK
         run: flutter build apk --release
 
@@ -48,4 +56,4 @@ jobs:
           name: ras-mobile-release-apk-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
